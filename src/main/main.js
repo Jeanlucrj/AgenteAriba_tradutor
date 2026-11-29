@@ -144,8 +144,52 @@ async function deepLTranslate(text, targetLang, sourceLang) {
   return data.translations?.[0]?.text?.trim() || null;
 }
 
+const GOOGLE_LANG_MAP = { 'Português':'pt','English':'en','Español':'es','French':'fr','German':'de','Italian':'it' };
+// Dois endpoints gratuitos do Google; se um devolver 429 (bloqueio por volume),
+// fica 60s sem ser usado e o outro assume.
+const googleCooldown = { gtx: 0, dict: 0 };
+const GOOGLE_ENDPOINTS = {
+  gtx: (sl, tl, q) => `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${q}`,
+  dict: (sl, tl, q) => `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${sl}&tl=${tl}&q=${q}`,
+};
+function parseGoogle(name, data) {
+  if (name === 'gtx') return (data?.[0] || []).map(p => p?.[0] || '').join('').trim();
+  const first = data?.[0];
+  return (Array.isArray(first) ? first[0] : first || '').trim();
+}
+async function googleFreeTranslate(text, targetLang, sourceLang = 'auto') {
+  const tl = GOOGLE_LANG_MAP[targetLang] || 'pt';
+  const sl = encodeURIComponent((sourceLang || 'auto').split('-')[0]);
+  const q = encodeURIComponent(text);
+  let lastErr = new Error('Google indisponível');
+  for (const name of ['gtx', 'dict']) {
+    if (Date.now() < googleCooldown[name]) continue;
+    try {
+      const res = await fetch(GOOGLE_ENDPOINTS[name](sl, tl, q));
+      if (res.status === 429) { googleCooldown[name] = Date.now() + 60000; throw new Error(`${name} HTTP 429`); }
+      if (!res.ok) throw new Error(`${name} HTTP ${res.status}`);
+      const out = parseGoogle(name, await res.json());
+      if (!out) throw new Error(`${name} resposta vazia`);
+      return out;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
 // IPC: Tradução
 ipcMain.handle('translate-text', async (event, text, targetLang, context = [], sourceLang = 'auto') => {
+  // Sem DeepL e sem Gemini: usa o Google Translate gratuito (sem chave)
+  const hasDeepL = !!(process.env.DEEPL_API_KEY || '').trim();
+  const hasGemini = !!(process.env.GEMINI_API_KEY || '').trim();
+  if (!hasDeepL && !hasGemini) {
+    try {
+      const translated = await googleFreeTranslate(text, targetLang, sourceLang);
+      return { text: translated, engine: 'Google' };
+    } catch (e) {
+      console.error('[Google] Falhou:', e.message);
+      return { text, engine: 'Deepgram' };
+    }
+  }
   try {
     const deepLResult = await deepLTranslate(text, targetLang, sourceLang);
     if (deepLResult) {

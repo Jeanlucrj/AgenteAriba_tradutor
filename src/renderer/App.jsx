@@ -36,6 +36,8 @@ export default function App() {
   const [deepgramStats, setDeepgramStats] = useState({ results: 0, nonEmpty: 0, lastText: '' });
   const [isTesting, setIsTesting] = useState(false);
   const [translatorEngine, setTranslatorEngine] = useState('');
+  const translatorEngineRef = useRef('');
+  useEffect(() => { translatorEngineRef.current = translatorEngine; }, [translatorEngine]);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [aribaAnalysis, setAribaAnalysis] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -349,13 +351,16 @@ export default function App() {
 
           const channel = data.channel;
           if (!channel) return;
-          const transcript = channel.alternatives[0].transcript;
+          // UtteranceEnd também traz "channel" (como array), mas sem alternatives
+          const transcript = channel.alternatives?.[0]?.transcript;
           const isFinal = data.is_final;
 
           if (transcript && transcript.trim()) {
             const cacheKey = `${transcript}::${targetLang}`;
 
             const setCache = (text, lang, val) => {
+              // Não guarda falhas (texto original devolvido ou erro) — senão a frase nunca é traduzida
+              if (!val || val === text || String(val).startsWith('[Erro')) return;
               const k = `${text}::${lang}`;
               translationCacheRef.current.set(k, val);
               if (translationCacheRef.current.size > 60) {
@@ -404,7 +409,9 @@ export default function App() {
               resetSubtitleTimer();
               const now = Date.now();
               // Throttle reduzido: 300ms (era 800ms)
-              if (now - lastInterimTranslateTimeRef.current > 300 && !isTranslatingInterimRef.current) {
+              // Google gratuito bloqueia (HTTP 429) se pedir parcial a cada 300ms → 1200ms nesse modo
+              const interimGap = translatorEngineRef.current === 'Google' || translatorEngineRef.current === 'Deepgram' ? 1200 : 300;
+              if (now - lastInterimTranslateTimeRef.current > interimGap && !isTranslatingInterimRef.current) {
                 const cached = translationCacheRef.current.get(cacheKey);
                 if (cached) {
                   setInterimTranslation(cached);
@@ -766,8 +773,8 @@ export default function App() {
           {translatorEngine && (
             <>
               {' '}•{' '}
-              <span className={translatorEngine === 'DeepL' ? 'text-blue-400 font-bold' : 'text-amber-400'}>
-                {translatorEngine === 'DeepL' ? '⚡ DeepL' : '✦ Gemini'}
+              <span className={translatorEngine === 'DeepL' ? 'text-blue-400 font-bold' : translatorEngine === 'Google' ? 'text-green-400' : translatorEngine === 'Deepgram' ? 'text-red-400' : 'text-amber-400'}>
+                {translatorEngine === 'DeepL' ? '⚡ DeepL' : translatorEngine === 'Google' ? '🌐 Google' : translatorEngine === 'Deepgram' ? '🎙 Sem tradução' : '✦ Gemini'}
               </span>
             </>
           )}
