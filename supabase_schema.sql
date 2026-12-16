@@ -1,3 +1,4 @@
+begin;
 -- Tabela de sessões (uma por vez que ligar o agente)
 CREATE TABLE meetings (
   id          uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -20,9 +21,16 @@ CREATE TABLE meeting_turns (
   key_points           text[]
 );
 
--- Row Level Security (necessário para usar a anon key)
-ALTER TABLE meetings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE meeting_turns ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "allow_all_meetings"      ON meetings      FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "allow_all_meeting_turns" ON meeting_turns FOR ALL USING (true) WITH CHECK (true);
+-- Substitua REPLACE_WITH_SHA256 pelo hash hexadecimal do token, nunca pelo token.
+revoke all on public.meetings, public.meeting_turns from public, anon, authenticated;
+grant select, insert on public.meetings, public.meeting_turns to anon;
+grant update(ended_at) on public.meetings to anon;
+alter table public.meetings enable row level security;
+create policy private_meetings on public.meetings for all to anon
+using ((select encode(sha256(convert_to(current_setting('request.headers',true)::json ->> 'x-ariba-history','UTF8')),'hex') = 'REPLACE_WITH_SHA256'))
+with check ((select encode(sha256(convert_to(current_setting('request.headers',true)::json ->> 'x-ariba-history','UTF8')),'hex') = 'REPLACE_WITH_SHA256'));
+alter table public.meeting_turns enable row level security;
+create policy private_meeting_turns on public.meeting_turns for all to anon
+using ((select encode(sha256(convert_to(current_setting('request.headers',true)::json ->> 'x-ariba-history','UTF8')),'hex') = 'REPLACE_WITH_SHA256'))
+with check ((select encode(sha256(convert_to(current_setting('request.headers',true)::json ->> 'x-ariba-history','UTF8')),'hex') = 'REPLACE_WITH_SHA256'));
+commit;

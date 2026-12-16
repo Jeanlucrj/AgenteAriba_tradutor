@@ -1,0 +1,12 @@
+.env*
+.git
+.vercel
+brain
+src
+scripts
+dist
+node_modules
+*.md
+*.sql
+package*.json
+*.config.js

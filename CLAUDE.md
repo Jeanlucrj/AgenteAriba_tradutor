@@ -72,7 +72,8 @@ realtime-translator-agent/
 GEMINI_API_KEY=...       # Google Gemini API (obrigatório)
 DEEPGRAM_API_KEY=...     # Deepgram (obrigatório)
 SUPABASE_URL=...         # Supabase REST URL (opcional)
-SUPABASE_ANON_KEY=...    # Supabase anon key (opcional, RLS habilitado)
+SUPABASE_ANON_KEY=...    # Chave pública do Supabase
+ARIBA_HISTORY_TOKEN=...  # 64 caracteres hexadecimais privados, apenas no processo principal
 ```
 
 **SEGURANÇA CRÍTICA:** `.env` contém chaves reais e NUNCA deve ser commitado. Já está no `.gitignore`. A chave Supabase (`sb_publishable_...`) é a chave pública anon — segura para uso no cliente, porém não deve ser exposta desnecessariamente.
@@ -345,7 +346,7 @@ Tabelas (schema em `supabase_schema.sql`):
 - `key_points` (text[], nullable)
 - `created_at` (timestamptz)
 
-**Graceful fallback:** se `SUPABASE_URL` ou `SUPABASE_ANON_KEY` não estiverem no `.env`, `isConfigured()` retorna false e todos os métodos do database.js retornam `null`/`[]` silenciosamente. O app funciona normalmente sem banco.
+**Graceful fallback:** se `SUPABASE_URL`, `ARIBA_HISTORY_TOKEN` ou `SUPABASE_ANON_KEY` não estiverem no `.env`, `isConfigured()` retorna false e todos os métodos do database.js retornam `null`/`[]` silenciosamente. O app funciona normalmente sem banco.
 
 ---
 
