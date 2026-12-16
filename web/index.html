@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agente Ariba · Tradutor</title>
-<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+<link rel="stylesheet" href="/style.css?v=2"><script src="/advisor.js?v=2" defer></script><script src="/app.js?v=2" defer></script>
 </head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M9 18v4m5-9v14m6-19v24m6-19v14m5-9v4" stroke="#102320" stroke-linecap="round" stroke-width="2.8"/></svg>Agente Ariba</div>
-<nav><button id="history">Histórico</button><button id="login">Entrar</button></nav></header>
+<nav><button id="openAgent">Consultor Ariba</button><button id="history">Histórico</button><button id="login">Entrar</button></nav></header>
 <main>
 <section class="intro"><div><small>TRADUÇÃO EM TEMPO REAL</small><h1>Tradutor de reuniões</h1></div><span id="status" role="status">Pronto</span></section>
 <div class="toolbar"><label>Origem<select id="source"></select></label><button id="swap" title="Inverter idiomas" aria-label="Inverter idiomas">⇄</button><label>Destino<select id="target"></select></label>
@@ -18,6 +18,14 @@
 <div class="foot"><button id="sample">Usar exemplo</button><button id="translate" class="primary">Traduzir →</button></div></article>
 <article><div class="title"><b id="to"></b><button id="copy">Copiar</button></div><div id="output" aria-live="polite"></div><div class="foot"><span id="engine">Tradução</span><button id="read">Ouvir</button></div></article></div>
 <p id="notice" role="alert"></p>
+<section id="advisor">
+<div class="title"><h2>Consultor SAP Ariba</h2><small id="mode">GUIA LOCAL</small></div>
+<form id="ask"><input id="question" aria-label="Pergunta ao Consultor Ariba" maxlength="4000" placeholder="Ex.: O pedido não chegou ao fornecedor. O que verificar?" required><button class="primary">Consultar</button></form>
+<div id="topics"></div>
+<div id="advice" aria-live="polite"></div>
+<p id="modeInfo">Sugestões locais por tema, sem IA generativa. O painel acompanha as traduções.</p>
+<button id="gemini" hidden>Enviar este trecho ao Gemini</button>
+</section>
 <div class="title"><h2>Conversa atual</h2><button id="export" disabled>Baixar texto</button></div>
 <div id="feed"><p>Os trechos traduzidos aparecerão aqui.</p></div>
 <footer>O texto é enviado ao Google para tradução. O áudio é processado pelo serviço de voz do navegador ou pelo Deepgram, conforme a fonte escolhida. Com login, as traduções são salvas no histórico. Use áudio somente com autorização.</footer>

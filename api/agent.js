@@ -16,7 +16,8 @@ module.exports = async (req,res) => {
   const fail=(status,error)=>res.status(status).json({error})
   const ok=value=>res.status(200).json(value)
   if(!base || !apikey || !owner || !token) return fail(503,'Acesso privado indisponível.')
-  if(req.method!=='POST') return fail(405,'Método inválido.')
+  if(req.method==='GET' && req.query?.action==='config') return fail(410,'Esta aba está desatualizada. Abra o tradutor em uma nova aba ou pressione Ctrl+F5.')
+  if(req.method!=='POST') return fail(405,'Use a versão atual do tradutor.')
   const {action,id,source,target,original,translated,audio,offset=0}=req.body||{}
   const origin='https://agente-ariba-tradutor.vercel.app'
   if(action==='login' || action==='refresh'){
@@ -48,7 +49,15 @@ module.exports = async (req,res) => {
       await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey,Authorization:auth},redirect:'error'})
       return ok({closed:true})
     }
-    if(action==='session') return ok({email:u.email})
+    if(action==='session') return ok({email:u.email,gemini:!!process.env.GEMINI_API_KEY})
+    if(action==='consult'){
+      if(!process.env.GEMINI_API_KEY)return fail(503,'Gemini não configurado. Use a orientação local.')
+      if(typeof original!=='string'||!original.trim()||original.length>4000)return fail(400,'Selecione um trecho de até 4.000 caracteres.')
+      const {analyzeConversation}=require('../shared/ariba')
+      const answer=await analyzeConversation([original])
+      if(!answer)return fail(502,'Gemini indisponível. A orientação local continua disponível.')
+      return ok({en:answer.suggestedResponse,pt:answer.suggestedResponsePT,points:answer.keyPoints})
+    }
     if(action==='list') return ok(await db('meetings?select=id,started_at,ended_at,source_lang,target_lang&order=started_at.desc&limit=100'))
     if(action==='speech' && langs.includes(source) && typeof audio==='string' && audio.length<1200000) {
       const bytes=Buffer.from(audio,'base64')

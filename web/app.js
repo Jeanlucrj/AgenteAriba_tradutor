@@ -8,6 +8,14 @@ let session,stream,recorder,recognizer,timer,meeting,active=false,queue=Promise.
 const note=t=>$('notice').textContent=t
 const message=t=>$('feedback').textContent=t
 const status=t=>$('status').textContent=t
+const tabs=typeof BroadcastChannel==='function'?new BroadcastChannel('ariba-login'):null
+if(tabs) tabs.onmessage=({data})=>{
+  if(data==='signed-in'&&!session){
+    const info='Acesso confirmado. Use o Histórico na aba aberta pelo link do e-mail.'
+    note(info)
+    if($('modal').open)message(info)
+  }
+}
 const error=e=>note(e.message || 'Não foi possível concluir a operação.')
 async function json(url,opts={}) {
   const r=await fetch(url,{...opts,cache:'no-store',signal:AbortSignal.timeout(25000)})
@@ -39,7 +47,12 @@ async function init(){
     if(hash.has('access_token')) remember(Object.fromEntries(hash))
     else session=JSON.parse(sessionStorage.getItem('ariba_session'))
     if(session){
-      await api('session')
+      const info=await api('session')
+      if(hash.has('access_token'))tabs?.postMessage('signed-in')
+      if(info.gemini){
+        $('gemini').hidden=false
+        $('modeInfo').textContent='Sugestões locais automáticas. Só o trecho selecionado é enviado ao Gemini ao clicar abaixo.'
+      }
       $('login').textContent='Sair'
       note('Acesso privado ativo. As próximas traduções serão salvas.')
     }
@@ -66,8 +79,8 @@ $('auth').onsubmit=async e=>{
   message('Solicitando acesso…')
   try{
     await auth('login',{email:$('email').value.trim()})
-    message('Se o e-mail estiver autorizado, abra o link recebido neste navegador. Confira também o spam.')
-  }catch(e){message('Falha no envio. Confira o endereço ou tente novamente mais tarde. '+e.message)}
+    message('Se o e-mail estiver autorizado, abra o link recebido e use o Histórico na nova aba. Confira também o spam.')
+  }catch(e){message('Falha no envio. '+e.message)}
   finally{$('send').disabled=false}
 }
 function line(a,b){
@@ -90,7 +103,15 @@ async function turns(id,offset=0){
     const rows=await api('turns',{id,offset})
     if(!offset) records.replaceChildren(button('← Voltar às reuniões',list))
     else records.lastChild.remove()
-    for(const r of rows)records.append(line(r.original_text,r.translated_text||''))
+    for(const r of rows){
+      const p=line(r.original_text,r.translated_text||'')
+      p.append(button('Consultar Ariba',()=>{
+        $('modal').close()
+        consult(r.original_text,r.translated_text)
+        $('advisor').scrollIntoView({block:'center'})
+      }))
+      records.append(p)
+    }
     if(rows.length===100)records.append(button('Mais trechos',()=>turns(id,offset+100)))
     message(rows.length||offset?'':'Sem trechos registrados.')
   }catch(e){message(e.message)}
@@ -163,6 +184,7 @@ async function translate(text){
   }
   if(!result)throw Error('Tradução indisponível. Confira a conexão e tente novamente.')
   output.textContent=result
+  consult(text,result)
   $('engine').textContent='Google'
   if(!entries.length)$('feed').replaceChildren()
   entries.push(text+'\n'+result)
@@ -284,3 +306,52 @@ $('listen').onclick=async()=>{
   }catch(e){error(e);await stop()}
 }
 init()
+function showAdvice(title,en,pt,points){
+  const advice=$('advice')
+  const heading=document.createElement('h3')
+  heading.textContent=title
+  advice.replaceChildren(heading)
+  if(en||pt)advice.append(line(en||'',pt||''))
+  if(Array.isArray(points)&&points.length){
+    const details=document.createElement('p')
+    details.textContent='Verificar · '+points.join(' • ')
+    advice.append(details)
+  }
+}
+let currentSuggestion=0
+function consult(original,translated=''){
+  currentSuggestion++
+  $('question').value=original
+  $('mode').textContent='GUIA LOCAL'
+  const guide=guideFor(original+' '+(translated||''))
+  if(!guide)return showAdvice('Escolha um tema para orientar a resposta.','','',[])
+  const [name,,en,pt,points]=guide
+  showAdvice(name+' · Resposta sugerida',en,pt,points)
+}
+for(const [name] of guides){
+  $('topics').append(button(name,()=>consult(name)))
+}
+$('ask').onsubmit=e=>{
+  e.preventDefault()
+  consult($('question').value.trim())
+}
+$('openAgent').onclick=()=>{
+  if(input.value.trim())consult(input.value.trim(),output.textContent)
+  $('advisor').scrollIntoView({block:'center'})
+  $('question').focus({preventScroll:true})
+}
+$('gemini').onclick=async()=>{
+  const original=$('question').value.trim()
+  if(!original)return $('question').focus()
+  const seq=++currentSuggestion
+  $('gemini').disabled=true
+  $('mode').textContent='ANALISANDO…'
+  try{
+    const result=await api('consult',{original})
+    if(seq!==currentSuggestion)return
+    $('mode').textContent='GEMINI'
+    showAdvice('Análise do trecho',result.en,result.pt,result.points)
+  }catch(e){
+    if(seq===currentSuggestion){$('mode').textContent='GUIA LOCAL';note(e.message)}
+  }finally{$('gemini').disabled=false}
+}

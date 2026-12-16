@@ -7,6 +7,16 @@ Object.assign(process.env, {
   DEEPGRAM_API_KEY:'test-only'
 })
 const handler=require('../api/agent')
+const guideFor=require('../web/advisor')
+test('local Ariba suggestions match the topic buttons and sample question',()=>{
+  for(const topic of ['Integração','Aprovações','Faturas','Requisições','Fornecedores','Pedidos','Sourcing','Contratos','Catálogos']){
+    const guide=guideFor(topic)
+    assert.equal(guide[0],topic)
+    assert.ok(guide[2] && guide[3] && guide[4].length===3)
+  }
+  assert.equal(guideFor('Can we review the purchase order?')[0],'Pedidos')
+  assert.equal(guideFor('Hello'),undefined)
+})
 const origin='https://agente-ariba-tradutor.vercel.app'
 async function run(body,auth) {
   const req={method:'POST',body,headers:{origin,'content-type':'application/json',authorization:auth}}
@@ -31,9 +41,10 @@ test('only a verified owner can access data and audio',async t=>{
   assert.equal(requests.length,0)
   const auth='Bearer test'
   assert.equal((await run({action:'speech'},auth)).code,403)
+  assert.equal((await run({action:'consult'},auth)).code,403)
   user={email:'owner@example.test'}
   assert.equal((await run({action:'list'},auth)).code,403)
-  assert.equal(requests.length,2)
+  assert.equal(requests.length,3)
   user.email_confirmed_at='2026-01-01'
   await run({action:'login',email:user.email})
   assert.ok(requests.at(-1).url.endsWith(encodeURIComponent(origin+'/')))

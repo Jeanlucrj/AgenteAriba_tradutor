@@ -1,9 +1,10 @@
 {
   "framework": null,
   "installCommand": "node --version",
-  "buildCommand": "node --check web/app.js && node --check api/agent.js",
+  "buildCommand": "node --check web/app.js && node --check web/advisor.js && node --check api/agent.js && node --check shared/ariba.js",
   "outputDirectory": "web",
   "headers": [{"source": "/(.*)", "headers": [
+    {"key":"Cache-Control","value":"private, no-store"},
     {"key":"Content-Security-Policy","value":"default-src 'self'; connect-src 'self' https://translate.googleapis.com https://clients5.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"},
     {"key":"Referrer-Policy","value":"no-referrer"},
     {"key":"X-Content-Type-Options","value":"nosniff"},
