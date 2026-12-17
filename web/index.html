@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agente Ariba · Tradutor</title>
-<link rel="stylesheet" href="/style.css?v=2"><script src="/advisor.js?v=2" defer></script><script src="/app.js?v=2" defer></script>
+<link rel="stylesheet" href="/style.css?v=3"><script src="/advisor.js?v=3" defer></script><script src="/live.js?v=3" defer></script><script src="/app.js?v=3" defer></script>
 </head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M9 18v4m5-9v14m6-19v24m6-19v14m5-9v4" stroke="#102320" stroke-linecap="round" stroke-width="2.8"/></svg>Agente Ariba</div>
@@ -13,13 +13,20 @@
 <div class="toolbar"><label>Origem<select id="source"></select></label><button id="swap" title="Inverter idiomas" aria-label="Inverter idiomas">⇄</button><label>Destino<select id="target"></select></label>
 <label class="device">Fonte de áudio<select id="device"><option value="browser">Microfone · navegador</option><option value="mic">Microfone · Deepgram</option><option value="tab">Aba ou tela · Deepgram</option></select></label>
 <button id="listen" class="primary">Iniciar áudio</button></div>
+<section id="liveBox">
+<div class="title"><label><input type="checkbox" id="auto" disabled> Consultor Ariba ao vivo</label><small id="liveState">ENTRE PARA ATIVAR</small></div>
+<p id="hint">Com o consultor ativo, o Gemini recebe a transcrição e o contexto recente para sugerir respostas. Para ouvir a reunião, selecione Aba ou tela e compartilhe o áudio.</p>
+<button id="simulate" hidden>Testar com pergunta de exemplo</button>
+<div id="liveAnswer" aria-live="polite"></div>
+<p id="liveError" role="alert"></p>
+</section>
 <div class="panel"><article><div class="title"><b id="from"></b><button id="clear">Limpar</button></div>
 <textarea id="input" maxlength="1800" placeholder="Digite ou cole o texto aqui…" aria-label="Texto original"></textarea>
 <div class="foot"><button id="sample">Usar exemplo</button><button id="translate" class="primary">Traduzir →</button></div></article>
 <article><div class="title"><b id="to"></b><button id="copy">Copiar</button></div><div id="output" aria-live="polite"></div><div class="foot"><span id="engine">Tradução</span><button id="read">Ouvir</button></div></article></div>
 <p id="notice" role="alert"></p>
 <section id="advisor">
-<div class="title"><h2>Consultor SAP Ariba</h2><small id="mode">GUIA LOCAL</small></div>
+<div class="title"><h2>Consulta manual</h2><small id="mode">GUIA LOCAL</small></div>
 <form id="ask"><input id="question" aria-label="Pergunta ao Consultor Ariba" maxlength="4000" placeholder="Ex.: O pedido não chegou ao fornecedor. O que verificar?" required><button class="primary">Consultar</button></form>
 <div id="topics"></div>
 <div id="advice" aria-live="polite"></div>

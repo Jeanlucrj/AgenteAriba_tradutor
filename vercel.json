@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "node --version",
-  "buildCommand": "node --check web/app.js && node --check web/advisor.js && node --check api/agent.js && node --check shared/ariba.js",
+  "buildCommand": "node --check web/app.js && node --check web/live.js && node --check web/advisor.js && node --check api/agent.js && node --check shared/live.js && node --check shared/ariba.js",
   "outputDirectory": "web",
   "headers": [{"source": "/(.*)", "headers": [
     {"key":"Cache-Control","value":"private, no-store"},

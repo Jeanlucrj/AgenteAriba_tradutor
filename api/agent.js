@@ -50,6 +50,13 @@ module.exports = async (req,res) => {
       return ok({closed:true})
     }
     if(action==='session') return ok({email:u.email,gemini:!!process.env.GEMINI_API_KEY})
+    if(action==='live'){
+      const {context=''}=req.body
+      if(!process.env.GEMINI_API_KEY)return fail(503,'Gemini não configurado.')
+      if(typeof original!=='string'||!original.trim()||original.length>4000||typeof context!=='string'||context.length>2400)return fail(400,'Trecho inválido.')
+      try{return ok(await require('../shared/live')(original,context))}
+      catch(e){return fail(502,e.message==='Gemini 429'?'Limite do Gemini atingido.':'Análise temporariamente indisponível.')}
+    }
     if(action==='consult'){
       if(!process.env.GEMINI_API_KEY)return fail(503,'Gemini não configurado. Use a orientação local.')
       if(typeof original!=='string'||!original.trim()||original.length>4000)return fail(400,'Selecione um trecho de até 4.000 caracteres.')

@@ -9,8 +9,8 @@ Produção em [agente-ariba-tradutor.vercel.app](https://agente-ariba-tradutor.v
 - [x] Permitir retorno de login por link do Supabase para a URL exata da produção com barra final. O endereço em `api/agent.js` deve coincidir com o autorizado no painel.
 - [x] Proteger o banco com RLS e o hash SHA-256 do token local. A chave pública sozinha não permite consultar o histórico. A instalação desktop e a API usam a mesma credencial privada. Não executar o script de criação sobre o banco existente.
 - [x] Restringir o histórico e a transcrição via Deepgram a um único e-mail confirmado. O token dá acesso ao histórico completo. Para vários titulares, migrar para RLS por proprietário antes de ampliar o acesso.
-- [x] Oferecer texto e microfone do navegador sem login. A tradução usa o serviço gratuito do Google, sujeito a limites. A fonte Deepgram usa blocos WebM de aproximadamente 5,5 segundos, com possível atraso e cortes entre falas.
-- [x] Oferecer o Consultor Ariba na web com sugestões locais bilíngues por tema. O botão opcional para enviar o trecho selecionado ao Gemini exige sessão do titular e `GEMINI_API_KEY` no servidor. A sobreposição sobre outras janelas continua no desktop.
+- [x] Oferecer texto e microfone do navegador sem login. A tradução usa o serviço gratuito do Google, sujeito a limites. O Deepgram recebe blocos de áudio WebM delimitados por pausas ou pelo limite de 4,5 segundos, sujeitos a cortes e latência de rede.
+- [x] Ativar por padrão o Consultor Ariba ao vivo para o titular autenticado com `GEMINI_API_KEY` no servidor. A opção pode ser desmarcada antes de iniciar o áudio. Cada trecho final e até 2.400 caracteres de contexto recente são enviados ao Gemini. Perguntas geram sugestões escritas em inglês e português. A simulação usa texto fictício e não grava histórico.
 
 ## Validação e operação
 

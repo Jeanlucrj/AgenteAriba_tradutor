@@ -8,6 +8,38 @@ let session,stream,recorder,recognizer,timer,meeting,active=false,queue=Promise.
 const note=t=>$('notice').textContent=t
 const message=t=>$('feedback').textContent=t
 const status=t=>$('status').textContent=t
+let live, audioContext, meter, displayStream, speechQueue=Promise.resolve()
+function startAdvisor(){
+  if(!$('auto').checked)return
+  $('liveAnswer').replaceChildren()
+  $('liveError').textContent=''
+  $('liveState').textContent='OUVINDO'
+  live=liveSession({
+    request:async data=>{
+      const result=await api('live',data)
+      $('liveError').textContent=''
+      return result
+    },
+    busy:on=>{$('liveState').textContent=on?'ANALISANDO…':active?'OUVINDO':'ENCERRADO'},
+    onError:e=>{$('liveError').textContent=e.message+' A tradução continua.'},
+    answer:({question,en,pt,points})=>{
+      $('liveError').textContent=''
+      const title=document.createElement('h3')
+      title.textContent=question
+      const reply=line(en,pt)
+      $('liveAnswer').replaceChildren(title,reply)
+      if(points?.length){
+        const checks=document.createElement('p')
+        checks.textContent=points.join(' · ')
+        $('liveAnswer').append(checks)
+      }
+    }
+  })
+}
+function received(text){
+  live?.push(text)
+  enqueue(()=>translate(text))
+}
 const tabs=typeof BroadcastChannel==='function'?new BroadcastChannel('ariba-login'):null
 if(tabs) tabs.onmessage=({data})=>{
   if(data==='signed-in'&&!session){
@@ -51,7 +83,14 @@ async function init(){
       if(hash.has('access_token'))tabs?.postMessage('signed-in')
       if(info.gemini){
         $('gemini').hidden=false
-        $('modeInfo').textContent='Sugestões locais automáticas. Só o trecho selecionado é enviado ao Gemini ao clicar abaixo.'
+        $('modeInfo').textContent='Consulta opcional. Durante o áudio, as respostas aparecem automaticamente no painel ao vivo.'
+        $('auto').disabled=false
+        $('simulate').hidden=false
+        $('auto').checked=true
+        $('liveState').textContent='PRONTO'
+        $('device').value='tab'
+      }else{
+        $('liveState').textContent='GEMINI INDISPONÍVEL'
       }
       $('login').textContent='Sair'
       note('Acesso privado ativo. As próximas traduções serão salvas.')
@@ -184,7 +223,7 @@ async function translate(text){
   }
   if(!result)throw Error('Tradução indisponível. Confira a conexão e tente novamente.')
   output.textContent=result
-  consult(text,result)
+  if(!live)consult(text,result)
   $('engine').textContent='Google'
   if(!entries.length)$('feed').replaceChildren()
   entries.push(text+'\n'+result)
@@ -204,6 +243,8 @@ async function finish(){
   if(id)await api('end',{id})
 }
 function lock(on){
+  $('auto').disabled=on||$('gemini').hidden
+  $('simulate').hidden=on||$('gemini').hidden||!$('auto').checked
   for(const id of ['source','target','device','swap','translate','sample','clear','login'])$(id).disabled=on
   input.readOnly=on
 }
@@ -217,7 +258,7 @@ $('translate').onclick=async()=>{
 }
 input.onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')$('translate').click()}
 function enqueue(task){
-  queue=queue.then(task).catch(e=>{error(e);if(active)void stop()}).finally(()=>{if(active)status('Ouvindo')})
+  queue=queue.then(task).catch(error).finally(()=>{if(active)status('Ouvindo')})
 }
 async function stop(){
   if(!active)return
@@ -232,9 +273,16 @@ async function stop(){
     await new Promise(resolve=>{current.addEventListener('stop',resolve,{once:true});current.stop()})
   }
   stream?.getTracks().forEach(t=>t.stop())
+  displayStream?.getTracks().forEach(t=>t.stop())
+  displayStream=null
+  if(audioContext)await audioContext.close().catch(()=>{})
+  meter=audioContext=null
   stream=recorder=null
   status('Finalizando…')
-  await queue
+  await speechQueue
+  await Promise.all([queue,live?.drain()])
+  live?.close()
+  live=null
   try{await finish()}catch{note('Não foi possível encerrar a reunião no histórico.')}
   lock(false)
   $('listen').textContent='Iniciar áudio'
@@ -247,18 +295,56 @@ function capture(run){
   const r=recorder=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'})
   r.ondataavailable=({data})=>{
     if(data.size<700)return
-    enqueue(async()=>{
+    speechQueue=speechQueue.then(async()=>{
       const bytes=new Uint8Array(await data.arrayBuffer())
       let raw=''
       for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384))
       const {text}=await api('speech',{audio:btoa(raw),source:source.value})
-      if(text)await translate(text)
-    })
+      if(text)received(text)
+    }).catch(e=>{error(e);if(active)void stop()})
   }
   r.onerror=()=>{note('Erro ao gravar o áudio.');void stop()}
   r.onstop=()=>capture(run)
   r.start()
-  timer=setTimeout(()=>{if(r.state==='recording')r.stop()},5500)
+  const start=performance.now()
+  let heard=0
+  const samples=meter&&new Float32Array(meter.fftSize)
+  function checkPause(){
+    if(!active||run!==generation||r.state!=='recording')return
+    const now=performance.now()
+    if(meter){
+      meter.getFloatTimeDomainData(samples)
+      let energy=0
+      for(const s of samples)energy+=s*s
+      if(energy/samples.length>0.00006)heard=now
+    }
+    if(now-start>=4500||(heard&&now-heard>460&&now-start>=950))r.stop()
+    else timer=setTimeout(checkPause,100)
+  }
+  timer=setTimeout(checkPause,100)
+}
+$('auto').onchange=()=>{
+  $('liveState').textContent=$('auto').checked?'PRONTO':'DESLIGADO'
+  $('simulate').hidden=!$('auto').checked
+  $('liveAnswer').replaceChildren()
+  $('liveError').textContent=''
+}
+$('simulate').onclick=async()=>{
+  if(active||live||!$('auto').checked)return
+  lock(true)
+  $('listen').disabled=true
+  startAdvisor()
+  try{
+    live.push('We are reviewing a purchase order in SAP Ariba.')
+    live.push('What should we check if the supplier has not received it?')
+    await live.drain()
+  }finally{
+    live.close()
+    live=null
+    lock(false)
+    $('liveState').textContent='EXEMPLO'
+    $('listen').disabled=false
+  }
 }
 $('listen').onclick=async()=>{
   if(active)return stop()
@@ -280,25 +366,40 @@ $('listen').onclick=async()=>{
       r.interimResults=true
       r.continuous=true
       r.onresult=e=>{
+        if(run!==generation)return
         for(let i=e.resultIndex;i<e.results.length;i++){
           const text=e.results[i][0].transcript.trim()
-          if(text && e.results[i].isFinal)enqueue(()=>translate(text))
+          if(text && e.results[i].isFinal)received(text)
           else input.value=text
         }
       }
       r.onerror=e=>{if(run===generation){note('Microfone: '+e.error+'. Confira as permissões ou use o Deepgram.');void stop()}}
-      r.onend=()=>{if(run===generation)void stop()}
+      r.onend=()=>{
+        if(run===generation&&active)timer=setTimeout(()=>{
+          if(run===generation&&active)try{r.start()}catch(e){error(e);void stop()}
+        },250)
+      }
       r.start()
     }else{
       if(!window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus'))throw Error('Use o Chrome ou Edge para compartilhar áudio.')
+      if(window.AudioContext)try{audioContext=new AudioContext()}catch{}
       stream=mode==='tab'?await navigator.mediaDevices.getDisplayMedia({audio:true,video:true}):await navigator.mediaDevices.getUserMedia({audio:true})
       const tracks=stream.getAudioTracks()
       if(!tracks.length)throw Error('Selecione uma aba e marque a opção de compartilhar áudio.')
-      stream.getVideoTracks().forEach(t=>t.stop())
+      displayStream=stream
+      for(const t of displayStream.getVideoTracks()){
+        t.enabled=false
+        t.onended=()=>stop()
+      }
       stream=new MediaStream(tracks)
+      if(audioContext)try{
+        meter=audioContext.createAnalyser()
+        audioContext.createMediaStreamSource(stream).connect(meter)
+      }catch{meter=null}
       tracks[0].onended=()=>stop()
       capture(run)
     }
+    startAdvisor()
     status('Ouvindo')
     $('listen').textContent='Parar áudio'
     $('listen').classList.add('active')
@@ -336,6 +437,7 @@ $('ask').onsubmit=e=>{
   consult($('question').value.trim())
 }
 $('openAgent').onclick=()=>{
+  if(live||$('auto').checked)return $('liveBox').scrollIntoView({block:'center'})
   if(input.value.trim())consult(input.value.trim(),output.textContent)
   $('advisor').scrollIntoView({block:'center'})
   $('question').focus({preventScroll:true})

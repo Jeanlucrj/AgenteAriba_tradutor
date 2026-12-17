@@ -14,3 +14,15 @@ button,input,select{font:inherit;font-size:14px;padding:10px 15px;border:1px sol
 #advice{overflow-wrap:anywhere}
 #records p button{width:auto;color:#91e6d0;padding:5px 10px}
 @media(max-width:640px){header{flex-wrap:wrap}nav{width:100%;justify-content:space-between}#advisor{padding:8px 14px}#advisor .title{flex-wrap:wrap;gap:0}#ask{flex-wrap:wrap}#ask button{margin:0}#topics{gap:5px}}
+#liveBox{background:#10282c;border:1px solid #326158;border-radius:16px;margin:0 0 18px;padding:16px 22px}
+#liveBox label{font-size:17px;font-weight:650;display:flex;align-items:center;gap:10px;cursor:pointer}
+#auto{width:19px;height:19px;margin:0;accent-color:#64e6be}
+#liveBox p{margin:7px 0 0;color:#aac9c8;font-size:13px}
+#liveBox #liveError{color:#ffcb98}
+#liveBox #liveError:empty{display:none}
+#liveBox #liveAnswer{overflow-wrap:anywhere}
+#liveAnswer h3{font-size:16px;margin:14px 0 4px;color:#abcbda}
+#liveBox #liveAnswer p:first-of-type{color:#fff;font-size:21px;line-height:1.4}
+#liveAnswer strong{color:#83efd0;font-size:17px;margin-top:8px}
+#liveBox:has(#liveAnswer h3) #hint{display:none}
+@media(max-width:640px){#liveBox .title{flex-wrap:wrap}#liveBox{padding:14px}#liveBox #liveAnswer p:first-of-type{font-size:18px}}

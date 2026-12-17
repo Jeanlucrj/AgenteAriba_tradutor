@@ -6,6 +6,72 @@ Object.assign(process.env, {
   ARIBA_OWNER_EMAIL:'owner@example.test', ARIBA_HISTORY_TOKEN:'test-only',
   DEEPGRAM_API_KEY:'test-only'
 })
+const liveSession=require('../web/live')
+test('live meeting groups fragments, suppresses duplicates, ignores statements and retains context',async()=>{
+  const calls=[],answers=[],errors=[]
+  const live=liveSession({delay:5, busy(){},onError:e=>errors.push(e),answer:r=>answers.push(r),
+    request:async data=>{
+      calls.push(data)
+      return data.original.includes('supplier')?{isQuestion:true,question:'Was the supplier notified?',en:'Check routing.',pt:'Verifique o envio.'}:{isQuestion:false}
+    }})
+  live.push('An order has been approved.')
+  await live.drain()
+  assert.equal(answers.length,0)
+  live.push('Was the')
+  live.push('supplier notified')
+  live.push('supplier notified?')
+  await new Promise(resolve=>setTimeout(resolve,40))
+  assert.equal(calls[1].original,'Was the supplier notified')
+  assert.match(calls[1].context,/approved/)
+  assert.equal(answers.length,1)
+  live.push('Was the supplier notified?')
+  await live.drain()
+  assert.equal(answers.length,1)
+  live.close()
+  live.push('ignored after stop')
+  assert.equal(calls.length,3)
+  assert.deepEqual(errors,[])
+})
+test('an old answer cannot replace a newer answer',async()=>{
+  const answers=[]
+  let release
+  const live=liveSession({busy(){},onError:assert.fail,answer:r=>answers.push(r.question),
+    request:async({original})=>{
+      if(original==='first')await new Promise(r=>release=r)
+      return {isQuestion:true,question:original}
+    }})
+  live.push('first')
+  live.flush()
+  live.push('second')
+  live.flush()
+  await new Promise(resolve=>setImmediate(resolve))
+  release()
+  await live.drain()
+  assert.deepEqual(answers,['second'])
+  live.close()
+})
+test('live endpoint enforces owner access and returns only new questions',async t=>{
+  const old=process.env.GEMINI_API_KEY
+  process.env.GEMINI_API_KEY='test'
+  t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old})
+  let calls=0
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    if(url.endsWith('/user'))return Response.json({email:opts.headers.Authorization==='Bearer owner'?'owner@example.test':'other@example.test',email_confirmed_at:'today'})
+    assert.equal(opts.headers['x-goog-api-key'],'test')
+    const body=JSON.parse(JSON.parse(opts.body).contents[0].parts[0].text)
+    assert.equal(body.context,'Ariba')
+    calls++
+    const text=JSON.stringify(body.latest==='Hello'?{isQuestion:false}:{isQuestion:true,question:'Who?',pt:'O comprador.',en:'The buyer.'})
+    return Response.json({candidates:[{content:{parts:[{text}]}}]})
+  })
+  const data={action:'live',original:'Hello',context:'Ariba'}
+  assert.equal((await run(data)).code,401)
+  assert.equal((await run(data,'Bearer other')).code,403)
+  assert.equal(calls,0)
+  assert.equal((await run(data,'Bearer owner')).value.isQuestion,false)
+  assert.equal((await run({...data,original:'Who?'},'Bearer owner')).value.pt,'O comprador.')
+  assert.equal(calls,2)
+})
 const handler=require('../api/agent')
 const guideFor=require('../web/advisor')
 test('local Ariba suggestions match the topic buttons and sample question',()=>{
