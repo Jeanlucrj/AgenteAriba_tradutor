@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADM · Agente Ariba</title>
+<link rel="stylesheet" href="/style.css?v=5"><link rel="stylesheet" href="/adm.css?v=5">
+<script src="/adm.js?v=5" defer></script>
+</head>
+<body>
+<header><div class="brand">Agente Ariba <small>ADM</small></div>
+<nav><a href="/">Voltar ao tradutor</a><button id="admPwdBtn" hidden>Alterar minha senha</button><button id="admLogout" hidden>Sair</button></nav></header>
+<main>
+<h1>Administração</h1>
+<p id="message" role="status">Conferindo acesso…</p>
+
+<section id="loginBox" class="box" hidden>
+<h2>Entrar como administrador</h2>
+<form id="admLogin">
+<label>E-mail<input type="email" required id="admEmail" autocomplete="email" value="jeanluiz38@gmail.com"></label>
+<label>Senha<input type="password" required id="admPassword" autocomplete="current-password" placeholder="Senha do administrador"></label>
+<button class="primary" id="admEnter">Entrar no painel ADM</button>
+</form>
+</section>
+
+<div id="dashboard" hidden>
+<section class="stats" id="metrics"></section>
+
+<section class="box pending-box" id="pendingBox" hidden>
+<div class="title"><h2>Novos cadastros aguardando aprovação</h2><span id="pendingBadge" class="badge pending">0</span></div>
+<p>Identifique os cadastros recebidos abaixo e clique em aprovar para gerar a senha provisória e enviar por fora ao usuário.</p>
+<div id="pendingList"></div>
+</section>
+
+<section class="box"><h2>Serviços e controles gerais do site</h2>
+<p id="services"></p>
+<p>Os controles gerais regulam o acesso de visitantes e contas de usuário. O administrador mantém acesso integral.</p>
+<form id="settings">
+<div id="general" class="flags"></div>
+<div class="settings-extra">
+<label>Validade da senha provisória (horas)<input type="number" min="1" max="168" id="provisionalHours"></label>
+<label>Aviso global no topo do site (opcional)<input type="text" maxlength="300" id="maintenanceNotice" placeholder="Ex.: Manutenção hoje às 22h"></label>
+</div>
+<button class="primary" id="saveSettings">Salvar controles</button>
+</form>
+</section>
+
+<section class="box"><h2>Novo usuário (cadastro direto pelo ADM)</h2>
+<form id="create"><label>Nome<input required maxlength="80" autocomplete="off" id="name"></label>
+<label>E-mail<input type="email" required maxlength="180" autocomplete="off" id="email"></label>
+<button class="primary" id="createBtn">Gerar acesso</button></form>
+<p>O sistema gera uma senha provisória válida pelo prazo configurado. Entregue-a por um canal privado. A troca é obrigatória no primeiro acesso.</p>
+</section>
+
+<section class="box"><div class="title"><h2>Contas cadastradas</h2><button id="reload">Atualizar</button></div>
+<div class="pills" id="statusFilters"></div>
+<input type="search" id="filter" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuários">
+<div id="users"></div></section>
+</div>
+</main>
+
+<dialog id="credential"><h2>Acesso provisório gerado</h2><p id="recipient"></p>
+<p>Copie agora e envie por fora ao usuário. A senha não será exibida novamente.</p>
+<input readonly id="secret" aria-label="Senha provisória">
+<div class="actions"><button id="copy" class="primary">Copiar senha</button><button id="copyMessage">Copiar mensagem pronta</button><button id="done">Fechar</button></div>
+<p id="copyFeedback" role="status"></p></dialog>
+
+<dialog id="admPasswordDialog"><div class="title"><h2 id="admPwdTitle">Alterar senha do administrador</h2><button id="admPwdClose">Fechar</button></div>
+<form id="admPwdForm">
+<p id="admPwdHint">Defina sua nova senha pessoal (mínimo 8 caracteres).</p>
+<label id="admCurrentWrap">Senha atual<input type="password" id="admCurrentPwd" autocomplete="current-password"></label>
+<label>Nova senha<input type="password" minlength="8" maxlength="128" required id="admNewPwd" autocomplete="new-password"></label>
+<label>Confirmar nova senha<input type="password" minlength="8" maxlength="128" required id="admConfirmPwd" autocomplete="new-password"></label>
+<button class="primary" id="admPwdSave">Salvar senha</button>
+</form>
+<p id="admPwdFeedback" role="status"></p></dialog>
+</body></html>

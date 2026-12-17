@@ -1,8 +1,11 @@
 {
   "framework": null,
   "installCommand": "node --version",
-  "buildCommand": "node --check web/app.js && node --check web/live.js && node --check web/advisor.js && node --check api/agent.js && node --check shared/live.js && node --check shared/ariba.js",
+  "buildCommand": "node --check web/app.js && node --check web/live.js && node --check web/advisor.js && node --check web/audio.js && node --check web/pcm.js && node --check web/adm.js && node --check api/agent.js && node --check api/admin.js && node --check shared/live.js && node --check shared/ariba.js && node --check shared/accounts.js",
   "outputDirectory": "web",
+  "rewrites": [
+    {"source": "/adm", "destination": "/adm.html"}
+  ],
   "headers": [{"source": "/(.*)", "headers": [
     {"key":"Cache-Control","value":"private, no-store"},
     {"key":"Content-Security-Policy","value":"default-src 'self'; connect-src 'self' https://translate.googleapis.com https://clients5.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"},

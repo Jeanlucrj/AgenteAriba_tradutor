@@ -1,0 +1,27 @@
+a{color:#80e7cb;text-decoration:none}#message{color:#8be3ca;overflow-wrap:anywhere}
+.box,.stats section{background:#111d2c;border:1px solid #2e4257;border-radius:16px;padding:18px 24px;margin:16px 0}
+.pending-box{border-color:#d99a3e;background:#1c1b15}
+.box h2{margin-top:0}.stats,#create,.flags,.actions,.pills,.settings-extra{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.stats section{flex:1;min-width:140px;margin-bottom:0}.stats b{display:block;font-size:26px;color:#8be3ca}
+.stats section.highlight{border-color:#d99a3e}.stats section.highlight b{color:#ffd28d}
+#create{align-items:flex-end}#create label,.settings-extra label,#loginBox label,#admPwdForm label{flex:1;min-width:200px;display:block}
+#create input,.settings-extra input,#loginBox input,#admPwdForm input{display:block;cursor:text;width:100%;margin-top:5px}
+.settings-extra{margin:14px 0 8px}
+#settings button{width:auto;margin-top:8px}
+#filter{width:100%;cursor:text;margin-top:10px}
+p,.box label{font-size:14px;color:#afc1d6}
+.flags label{display:flex;align-items:center;gap:6px;cursor:pointer}.flags input{accent-color:#69debb;width:17px;height:17px;margin:0}
+.pills{margin:10px 0 6px;gap:8px}.pills button{padding:6px 12px;font-size:13px;border-radius:20px;width:auto}
+.pills button.active{background:#19353c;border-color:#56d7b5;color:#89f1d0;font-weight:600}
+.account{border-top:1px solid #354453;margin-top:16px;padding:18px 0 2px;overflow-wrap:anywhere}.account-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.account b{font-size:16px}.account p{margin:6px 0 12px}
+.actions{justify-content:flex-start;margin-top:12px}.actions button{font-size:13px;padding:8px 12px;width:auto;margin:0}
+.actions button.danger{border-color:#7d3a3a;color:#ffb4b4}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.badge.pending{background:#3c2a12;color:#ffd28d;border:1px solid #d99a3e}
+.badge.temporary{background:#193045;color:#8fd0ff;border:1px solid #4d90c8}
+.badge.active{background:#12352c;color:#83efd0;border:1px solid #3ca98c}
+.badge.blocked,.badge.rejected{background:#3a191b;color:#ffb4b4;border:1px solid #a0474d}
+.badge.admin{background:#2d2248;color:#d0b6ff;border:1px solid #7d5bc2}
+#secret{font:18px monospace;cursor:text;margin-bottom:14px}#services{color:#8be3ca}
+#copyFeedback,#admPwdFeedback{color:#a2ebd4;min-height:20px}
+@media(max-width:640px){.box,.stats section{padding:15px}.stats{gap:6px}#create button,#settings button{width:100%}}
