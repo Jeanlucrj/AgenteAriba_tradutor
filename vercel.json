@@ -1,7 +1,7 @@
 {
   "framework": null,
   "installCommand": "node --version",
-  "buildCommand": "node --check web/app.js && node --check web/live.js && node --check web/advisor.js && node --check web/audio.js && node --check web/pcm.js && node --check web/adm.js && node --check api/agent.js && node --check api/admin.js && node --check shared/live.js && node --check shared/ariba.js && node --check shared/accounts.js",
+  "buildCommand": "for f in web/*.js api/*.js shared/*.js; do node --check \"$f\" || exit 1; done",
   "outputDirectory": "web",
   "rewrites": [
     {"source": "/adm", "destination": "/adm.html"}
